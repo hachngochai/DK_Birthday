@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { createLandscape } from './landscape3d.mjs';
-import { createScooter } from './scooter3d.mjs';
+import { createScooter } from './scooter3d.mjs?v=audio-ride';
 import { createRider, createElectronics } from './rider3d.mjs';
 import { createCardAudio } from './audio.mjs';
 import { createRoadTrip } from './trip.mjs';
