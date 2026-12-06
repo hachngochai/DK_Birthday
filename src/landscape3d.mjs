@@ -166,6 +166,7 @@ export function createLandscape(THREE) {
     const bulges = [1, .91, .78, .69, .66, .59, .50, .31, .12, 0];
     const count = 28;
     for (const [cx, depth, rx, rz, height] of limestone) {
+      const visibleHeight = height * THREE.MathUtils.lerp(.56, .29, THREE.MathUtils.smoothstep(depth, 14, 36));
       const offset = positions.length / 3;
       const turn = random() * Math.PI * 2;
       const slant = (random() - .5) * rx * .8;
@@ -176,7 +177,7 @@ export function createLandscape(THREE) {
           const theta = angle / count * Math.PI * 2 + turn;
           const lobe = 1 + .12 * Math.sin(theta * 3 + turn) + .12 * Math.cos(theta * 5 - turn) + (grooves[angle] - .5) * .27;
           const radius = bulges[ring] * lobe * (.94 + random() * .13);
-          const y = groundY - .15 + height * (progress + (random() - .5) * (ring === 0 ? 0 : .059));
+          const y = groundY - .15 + visibleHeight * (progress + (random() - .5) * (ring === 0 ? 0 : .059));
           positions.push(cx + Math.cos(theta) * radius * rx + slant * progress, y, -depth + Math.sin(theta) * radius * rz + .37 * progress);
           const cliff = Math.max(0, Math.sin(theta * 2 + turn)) * .51 + grooves[angle] * .31;
           const exposure = cliff * Math.sin(progress * Math.PI) * (ring % 4 === 2 ? .69 : 1.12);
@@ -239,7 +240,7 @@ export function createLandscape(THREE) {
 
   function addPagoda() {
     const building = new THREE.Group();
-    building.position.set(8.2, groundY + .045, -13.1);
+    building.position.set(1.25, groundY + .045, -13.1);
     building.rotation.y = -.19;
     const plaster = new THREE.MeshStandardMaterial({ color: '#c4a575', roughness: .88 });
     const tile = new THREE.MeshStandardMaterial({ color: '#843f2c', roughness: .82, flatShading: true, side: THREE.DoubleSide });
