@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10251f">
+  <meta name="description" content="Bưu thiếp sinh nhật 3D dành cho Đình Khánh. Lên xe điện, vặn ga và mở lời chúc giữa thung lũng Ninh Bình.">
+  <title>Mừng sinh nhật, Đình Khánh!</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <main class="postcard">
+    <header class="masthead">
+      <p class="postmark"><span class="spark" aria-hidden="true"></span>Bưu thiếp sinh nhật</p>
+      <p class="masthead-note">Gửi riêng Đình Khánh</p>
+    </header>
+    <h1>Mừng sinh nhật, <em>Đình Khánh!</em></h1>
+
+    <section class="experience" id="experience" data-state="parked" aria-label="Chuyến xe sinh nhật">
+      <div class="stage" id="stage" aria-busy="true">
+        <canvas id="scene" role="img" aria-label="Cảnh 3D Đình Khánh cạnh xe máy điện và dụng cụ điện tử, nhìn ra thung lũng Ninh Bình."></canvas>
+        <p class="place"><span class="pin" aria-hidden="true"></span>Ninh Bình, Việt Nam</p>
+        <p class="load-note" id="load-note" role="status">Đang mở bưu thiếp 3D…</p>
+        <p class="birthday-wish" id="birthday-wish" hidden>Chúc Khánh tuổi mới lúc nào cũng đầy pin, lắp mạch chạy ngay lần đầu và có thêm thật nhiều chuyến đi đáng nhớ!</p>
+        <button class="reset-view" id="reset-view" type="button" hidden><span aria-hidden="true">↺</span> Góc nhìn ban đầu</button>
+        <noscript><p class="load-note">Bật JavaScript để điều khiển chiếc xe. Chúc Đình Khánh sinh nhật vui vẻ!</p></noscript>
+      </div>
+      <div class="drive-panel">
+        <div class="drive-copy">
+          <p class="drive-status" id="drive-status" role="status">Xe đang đỗ</p>
+          <p class="drive-hint" id="scene-instructions">Kéo để xoay góc nhìn. Chạm vào Khánh hoặc chiếc xe để bắt đầu.</p>
+        </div>
+        <button class="ride-toggle" id="ride-toggle" type="button" aria-describedby="scene-instructions" disabled>
+          <span class="bolt" aria-hidden="true"></span><span id="toggle-text">Vặn ga</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import('./src/main.mjs').then(({ openCard }) => openCard()).catch(() => {
+      const stage = document.querySelector('#stage');
+      const message = document.querySelector('#load-note');
+      stage.setAttribute('aria-busy', 'false');
+      message.textContent = 'Cảnh 3D cần trình duyệt hỗ trợ WebGL. Chúc Đình Khánh sinh nhật vui vẻ!';
+      document.querySelector('#birthday-wish').hidden = false;
+    });
+  </script>
+</body>
+</html>
