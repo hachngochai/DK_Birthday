@@ -313,17 +313,17 @@ export function createScooter(THREE) {
   const footprintMaterial = new THREE.ShaderMaterial({
     uniforms: { brightness: { value: 0 } },
     vertexShader: `
-      varying vec2 patch;
+      varying vec2 vLightPatch;
       void main() {
-        patch = uv * 2.0 - 1.0;
+        vLightPatch = uv * 2.0 - 1.0;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: `
       uniform float brightness;
-      varying vec2 patch;
+      varying vec2 vLightPatch;
       void main() {
-        float edge = max(0.0, 1.0 - dot(patch, patch));
+        float edge = max(0.0, 1.0 - dot(vLightPatch, vLightPatch));
         gl_FragColor = vec4(1.0, 0.80, 0.42, brightness * edge * edge);
       }
     `,
