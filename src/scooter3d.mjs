@@ -364,16 +364,15 @@ export function createScooter(THREE) {
     feet: [-.21, .21].map(z => new THREE.Vector3(.3, .48, z)),
   };
 
-  function update(phase, seconds) {
+  function update(phase, seconds, wheelAngle = 0) {
     const amount = Math.max(0, Math.min(1, (phase - .67) / .27));
     const power = amount * amount * (3 - 2 * amount);
     const time = Math.max(0, seconds);
-    const speed = power > 0 ? time * 15 - Math.sin(time * 8) * .27 : 0;
     const suspension = power * Math.sin(time * 32);
     const surge = .94 + .06 * Math.sin(time * 10);
 
-    rearWheel.rotation.z = -speed;
-    frontWheel.rotation.z = -speed;
+    rearWheel.rotation.z = -wheelAngle;
+    frontWheel.rotation.z = -wheelAngle;
     shell.position.y = suspension * .008;
     stand.rotation.x = -power * 1.29;
 

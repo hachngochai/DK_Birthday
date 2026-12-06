@@ -3,8 +3,12 @@ import { OrbitControls } from '../vendor/OrbitControls.js';
 import { createLandscape } from './landscape3d.mjs';
 import { createScooter } from './scooter3d.mjs';
 import { createRider, createElectronics } from './rider3d.mjs';
+import { createCardAudio } from './audio.mjs';
+import { createRoadTrip } from './trip.mjs';
 
 const parkedHint = 'Kéo để xoay góc nhìn. Chạm vào Khánh hoặc chiếc xe để bắt đầu.';
+const parkedRevDuration = 1.95;
+const wheelRadius = .5;
 
 function canvasTexture(width, height, draw) {
   const canvas = document.createElement('canvas');
@@ -95,8 +99,7 @@ function createOverlook(anisotropy) {
   );
   contact.rotation.x = -Math.PI / 2;
   contact.position.set(-.03, .009, .045);
-  group.add(contact);
-  return group;
+  return { group, contact };
 }
 
 function createConfetti() {
@@ -139,7 +142,10 @@ export function openCard() {
   const hint = document.querySelector('#scene-instructions');
   const wish = document.querySelector('#birthday-wish');
   const resetView = document.querySelector('#reset-view');
+  const soundToggle = document.querySelector('#sound-toggle');
+  const soundLabel = document.querySelector('#sound-label');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const audio = createCardAudio();
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
@@ -166,16 +172,15 @@ export function openCard() {
   controls.minPolarAngle = 1.19;
   controls.maxPolarAngle = 1.5;
   controls.update();
-  controls.saveState();
 
   const ambient = new THREE.HemisphereLight(0xffedcc, 0x506255, 1.66);
   const sun = new THREE.DirectionalLight(0xffdcaa, 2.65);
   sun.position.set(-3.8, 7.4, 4.7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -6;
-  sun.shadow.camera.right = 6;
-  sun.shadow.camera.top = 5;
+  sun.shadow.camera.left = -8;
+  sun.shadow.camera.right = 11;
+  sun.shadow.camera.top = 7;
   sun.shadow.camera.bottom = -5;
   sun.shadow.camera.far = 23;
   sun.shadow.normalBias = .025;
@@ -189,7 +194,11 @@ export function openCard() {
   const landscape = createLandscape(THREE);
   const confetti = createConfetti();
   const overlook = createOverlook(renderer.capabilities.getMaxAnisotropy());
-  scene.add(ambient, sun, rim, landscape, overlook, scooter.group, rider.group, tools.group, confetti.group);
+  const vehicle = new THREE.Group();
+  vehicle.add(overlook.contact, scooter.group, rider.group, confetti.group);
+  scene.add(ambient, sun, rim, landscape, overlook.group, tools.group, vehicle);
+  const trip = createRoadTrip(THREE);
+  const viewShift = new THREE.Vector3();
   const pickable = [scooter.group, rider.group];
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
@@ -198,27 +207,71 @@ export function openCard() {
   let phase = 0;
   let wantsRide = false;
   let rideTime = 0;
+  let throttleStarted = false;
+  let wheelAngle = 0;
+  let routeProgress = 0;
+  let departureProgress = 0;
+  let drivingTime = 0;
+  let muted = false;
   let frame = 0;
   let previousTime = null;
   const statusText = {
     parked: 'Xe đang đỗ',
     mounting: 'Khánh đang lên xe…',
-    riding: 'Đèn pha đã bật. Đang vặn ga!',
+    riding: 'Đèn pha đã bật. Khánh đang vặn ga!',
+    driving: 'Khánh đang chạy xe',
     stopping: 'Xe đang dừng…',
+    arrived: 'Đã đến điểm ngắm cảnh',
+  };
+  const stateHints = {
+    mounting: 'Bấm Dừng xe để dừng.',
+    riding: 'Xe sẽ chạy một đoạn sau khi lời chúc hiện ra.',
+    driving: 'Kéo để xoay góc nhìn hoặc bấm Dừng xe.',
+    stopping: 'Khánh đang xuống xe.',
+    arrived: 'Bấm Chạy lại để về điểm xuất phát.',
   };
 
   function setState(state) {
     if (experience.dataset.state === state) return;
     experience.dataset.state = state;
     status.textContent = statusText[state];
-    hint.textContent = wantsRide ? 'Kéo để xoay góc nhìn. Bấm lần nữa để dừng xe.' : parkedHint;
-    if (state === 'riding') wish.hidden = false;
+    if (state === 'parked') {
+      hint.textContent = routeProgress > 0 ? 'Bấm Vặn ga để đi tiếp.' : parkedHint;
+    } else if (state === 'riding' && reducedMotion.matches) {
+      hint.textContent = 'Bấm Dừng xe để Khánh xuống xe.';
+    } else {
+      hint.textContent = stateHints[state];
+    }
+    if (state === 'riding' && wish.hidden) {
+      wish.hidden = false;
+      audio.playBirthday();
+    }
+    if (state === 'arrived') {
+      toggle.dataset.running = 'false';
+      toggleText.textContent = 'Chạy lại';
+    }
+  }
+
+  function placeVehicle(progress) {
+    viewShift.copy(vehicle.position).negate();
+    const yaw = trip.sample(progress, vehicle.position);
+    vehicle.rotation.y = progress === 0 ? 0 : yaw;
+    viewShift.add(vehicle.position);
+    camera.position.add(viewShift);
+    controls.target.add(viewShift);
+  }
+
+  function resetCamera() {
+    camera.position.copy(homePosition).add(vehicle.position);
+    controls.target.copy(homeTarget).add(vehicle.position);
+    controls.update();
+    render();
   }
 
   function updateModels() {
-    scooter.update(phase, rideTime);
+    scooter.update(phase, rideTime, wheelAngle);
     rider.update(phase, rideTime);
-    tools.update(phase, rideTime);
+    tools.update(routeProgress > 0 ? 0 : phase, rideTime);
     confetti.update(rideTime, wantsRide && !reducedMotion.matches);
   }
 
@@ -238,30 +291,82 @@ export function openCard() {
     render();
   }
 
+  function startThrottle() {
+    if (throttleStarted) return;
+    throttleStarted = true;
+    audio.startThrottle();
+  }
+
+  function advanceRide(elapsed) {
+    phase = Math.min(1, phase + elapsed / 1.08);
+    if (phase >= .72) startThrottle();
+    if (phase === 1 && experience.dataset.state === 'mounting') setState('riding');
+    if (phase <= .81) return;
+
+    rideTime += elapsed;
+    if (rideTime < parkedRevDuration || phase < 1) {
+      const throttle = THREE.MathUtils.smoothstep(rideTime, 0, .22);
+      wheelAngle += elapsed * 12 * throttle;
+      return;
+    }
+
+    const remaining = 1 - departureProgress;
+    const duration = trip.duration * Math.max(.42, Math.sqrt(remaining));
+    drivingTime = Math.min(duration, drivingTime + elapsed);
+    const easing = THREE.MathUtils.smoothstep(drivingTime, 0, duration);
+    const progress = THREE.MathUtils.lerp(departureProgress, 1, easing);
+    const distance = (progress - routeProgress) * trip.length;
+    routeProgress = progress;
+    wheelAngle += distance / wheelRadius;
+    placeVehicle(routeProgress);
+
+    if (drivingTime === duration) {
+      audio.setMotor(0);
+      setState('arrived');
+    } else {
+      const speed = elapsed > 0 ? distance / elapsed : 0;
+      audio.setMotor(speed / 2.45);
+      setState('driving');
+    }
+  }
+
   function animate(now) {
     frame = 0;
     const elapsed = previousTime === null ? 0 : Math.min((now - previousTime) / 1000, .06);
     previousTime = now;
-    phase = THREE.MathUtils.clamp(phase + (wantsRide ? elapsed / 1.08 : -elapsed / .81), 0, 1);
-    if (phase > .81) rideTime += elapsed;
-    if (wantsRide && phase === 1) setState('riding');
-    if (!wantsRide && phase === 0) {
-      setState('parked');
-      rideTime = 0;
+    if (wantsRide) {
+      advanceRide(elapsed);
+    } else {
+      phase = Math.max(0, phase - elapsed / .81);
+      if (phase === 0) {
+        rideTime = 0;
+        setState('parked');
+      }
     }
+
     render();
-    if (wantsRide || phase > 0) frame = requestAnimationFrame(animate);
+    const moving = wantsRide ? experience.dataset.state !== 'arrived' : phase > 0;
+    if (moving) frame = requestAnimationFrame(animate);
     else previousTime = null;
   }
 
   function syncMotion() {
+    if (experience.dataset.state === 'arrived') return;
     if (reducedMotion.matches) {
       cancelAnimationFrame(frame);
       frame = 0;
       previousTime = null;
+      audio.setMotor(0);
+      departureProgress = routeProgress;
+      drivingTime = 0;
       phase = Number(wantsRide);
       rideTime = wantsRide ? .42 : 0;
-      setState(wantsRide ? 'riding' : 'parked');
+      if (wantsRide) {
+        startThrottle();
+        setState('riding');
+      } else {
+        setState('parked');
+      }
       render();
       return;
     }
@@ -269,7 +374,24 @@ export function openCard() {
   }
 
   function toggleRide() {
+    if (experience.dataset.state === 'arrived') {
+      wantsRide = false;
+      phase = 0;
+      routeProgress = 0;
+      wheelAngle = 0;
+      wish.hidden = true;
+      placeVehicle(0);
+    }
     wantsRide = !wantsRide;
+    if (wantsRide) {
+      audio.unlock();
+      throttleStarted = false;
+      rideTime = 0;
+      departureProgress = routeProgress;
+      drivingTime = 0;
+    } else {
+      audio.setMotor(0);
+    }
     toggle.dataset.running = String(wantsRide);
     toggleText.textContent = wantsRide ? 'Dừng xe' : 'Vặn ga';
     setState(wantsRide ? 'mounting' : 'stopping');
@@ -295,7 +417,14 @@ export function openCard() {
   });
   canvas.addEventListener('pointercancel', () => { pointerDown = null; });
   toggle.addEventListener('click', toggleRide);
-  resetView.addEventListener('click', () => controls.reset());
+  soundToggle.addEventListener('click', () => {
+    muted = !muted;
+    if (!muted) audio.unlock();
+    audio.setMuted(muted);
+    soundToggle.setAttribute('aria-pressed', String(!muted));
+    soundLabel.textContent = muted ? 'Âm thanh tắt' : 'Âm thanh bật';
+  });
+  resetView.addEventListener('click', resetCamera);
   controls.addEventListener('change', render);
   reducedMotion.addEventListener('change', syncMotion);
 

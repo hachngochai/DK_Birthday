@@ -29,7 +29,7 @@ body {
   border-bottom: 1px solid var(--line);
 }
 .masthead p { margin: 0; }
-.postmark, .masthead-note {
+.postmark {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -39,7 +39,23 @@ body {
   letter-spacing: .15em;
   text-transform: uppercase;
 }
-.masthead-note { color: var(--muted); text-align: right; }
+.sound-toggle {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  background: #132e25;
+  color: #fff5dd;
+  font: 680 .73rem/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sound-toggle:hover { background: #294a3e; }
+.sound-symbol { color: var(--gold); font-size: 1rem; }
+.sound-toggle[aria-pressed="false"] .sound-symbol { color: var(--muted); }
 .spark {
   display: inline-block;
   flex: none;
@@ -160,7 +176,9 @@ h1 em { color: var(--mint); font-weight: inherit; white-space: nowrap; }
   content: "";
 }
 [data-state="mounting"] .drive-status::before { background: var(--gold); }
-[data-state="riding"] .drive-status::before { background: #b9f8a9; box-shadow: 0 0 10px #a6fd93; }
+[data-state="riding"] .drive-status::before,
+[data-state="driving"] .drive-status::before { background: #b9f8a9; box-shadow: 0 0 10px #a6fd93; }
+[data-state="arrived"] .drive-status::before { background: var(--mint); }
 .drive-hint { margin: 2px 0 0 16px; color: var(--muted); font-size: .82rem; }
 .ride-toggle {
   display: inline-flex;
@@ -189,17 +207,18 @@ button:focus-visible { outline: 3px solid #fff4cc; outline-offset: 3px; }
   clip-path: polygon(51% 1%, 95% 1%, 62% 41%, 98% 41%, 25% 100%, 41% 57%, 7% 57%);
 }
 .ride-toggle[data-running="true"] .bolt { width: 12px; height: 12px; border-radius: 2px; clip-path: none; }
+[data-state="arrived"] .ride-toggle .bolt { display: none; }
 @media (max-width: 760px) {
   .postcard { width: calc(100% - 32px); padding: 18px 0 28px; }
   .masthead { padding-bottom: 13px; }
-  .masthead-note, .postmark { font-size: .62rem; letter-spacing: .095em; }
+  .postmark { font-size: .62rem; letter-spacing: .095em; }
   h1 { margin: 18px 0 21px; font-size: clamp(2.45rem, 8vw, 4.1rem); }
   .stage { height: clamp(335px, 62vw, 445px); }
   .experience { border-radius: 16px; }
   .drive-panel { padding: 13px; }
 }
 @media (max-width: 530px) {
-  .masthead-note { font-size: .58rem; }
+  .sound-toggle { gap: 5px; padding-inline: 9px; font-size: .69rem; }
   h1 { text-wrap: initial; }
   h1 em { display: block; }
   .stage { height: clamp(320px, 92vw, 410px); }
